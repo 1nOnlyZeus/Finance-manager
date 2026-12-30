@@ -1,1 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My Finance Tracker</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; }
+  h1 { font-size: 1.25rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .month-picker { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .card.full { grid-column: span 2; }
+  .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .val { font-size: 1.2rem; font-weight: 700; }
+  .val.green { color: var(--green); }
+  .val.red { color: var(--red); }
+  .val.blue { color: var(--blue); }
+  .val.amber { color: var(--amber); }
+  .form-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .tab { padding: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); border-radius: 8px; font-weight: 600; font-size: 0.85rem; text-align: center; cursor: pointer; }
+  .tab.active.expense { background: rgba(239,68,68,0.2); border-color: var(--red); color: var(--red); }
+  .tab.active.income { background: rgba(16,185,129,0.2); border-color: var(--green); color: var(--green); }
+  .tab.active.savings { background: rgba(59,130,246,0.2); border-color: var(--blue); color: var(--blue); }
+  .row { margin-bottom: 10px; }
+  input, select { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; }
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .sec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sec-header h2 { font-size: 1rem; }
+  .filter-sel { width: auto; padding: 6px 10px; font-size: 0.85rem; }
+  .tx-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .tx { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .tx-info { display: flex; flex-direction: column; gap: 3px; }
+  .tx-cat { font-weight: 600; font-size: 0.95rem; }
+  .tx-meta { font-size: 0.78rem; color: var(--muted); }
+  .tx-right { display: flex; align-items: center; gap: 10px; }
+  .tx-amt { font-weight: 700; font-size: 0.95rem; }
+  .del-btn { background: rgba(239,68,68,0.15); color: var(--red); border: none; border-radius: 6px; padding: 6px 9px; font-weight: bold; cursor: pointer; }
+  .backup-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn-sec { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 6px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; text-align: center; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>
+    <span>My Finance</span>
+    <input type="month" id="monthFilter" class="month-picker">
+  </h1>
+
+  <div class="grid">
+    <div class="card full">
+      <div class="label">Available Cash Balance (All Time)</div>
+      <div class="val" id="availBalance">Rs. 0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Total Savings</div>
+      <div class="val blue" id="totalSavings">Rs. 0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Net Delivery Profit</div>
+      <div class="val amber" id="deliveryProfit">Rs. 0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Monthly Income</div>
+      <div class="val green" id="monthIncome">Rs. 0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Monthly Expenses</div>
+      <div class="val red" id="monthExpense">Rs. 0.00</div>
+    </div>
+  </div>
+
+  <div class="form-box">
+    <div class="tabs">
+      <div class="tab active expense" onclick="setType('expense', this)">Expense</div>
+      <div class="tab income" onclick="setType('income', this)">Income</div>
+      <div class="tab savings" onclick="setType('savings', this)">Savings</div>
+    </div>
+    <div class="row">
+      <input type="number" id="amount" placeholder="Amount (Rs.)" inputmode="decimal">
+    </div>
+    <div class="row">
+      <select id="category"></select>
+    </div>
+    <div class="row" style="display:grid; grid-template-columns: 1fr 1.3fr; gap:8px;">
+      <input type="date" id="date">
+      <input type="text" id="note" placeholder="Note (optional)">
+    </div>
+    <button class="btn" onclick="addTx()">+ Add Entry</button>
+  </div>
+
+  <div class="sec-header">
+    <h2>History</h2>
+    <select id="catFilter" class="filter-sel" onchange="render()">
+      <option value="ALL">All Categories</option>
+      <option value="Delivery Rides">Delivery Rides</option>
+      <option value="Family Allowance">Family Allowance</option>
+      <option value="Other Income">Other Income</option>
+      <option value="Class Fees">Class Fees</option>
+      <option value="Fuel Expenses">Fuel Expenses</option>
+      <option value="Miscellaneous Spendings">Miscellaneous Spendings</option>
+      <option value="Savings">Savings</option>
+    </select>
+  </div>
+
+  <div class="tx-list" id="txList"></div>
+
+  <div class="backup-grid">
+    <button class="btn-sec" onclick="exportCSV()">Export CSV</button>
+    <button class="btn-sec" onclick="backupJSON()">Backup JSON</button>
+    <button class="btn-sec" onclick="document.getElementById('restoreFile').click()">Restore JSON</button>
+    <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)">
+  </div>
+
+<script>
+  const CATEGORIES = {
+    expense: ['Class Fees', 'Fuel Expenses', 'Miscellaneous Spendings'],
+    income: ['Delivery Rides', 'Family Allowance', 'Other Income'],
+    savings: ['Savings']
+  };
+
+  let currentType = 'expense';
+  let txs = JSON.parse(localStorage.getItem('my_finance_v1') || '[]');
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('date').value = today;
+  document.getElementById('monthFilter').value = today.slice(0, 7);
+  document.getElementById('monthFilter').addEventListener('change', render);
+
+  function fmt(num) {
+    return 'Rs. ' + Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function setType(type, el) {
+    currentType = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active', 'expense', 'income', 'savings'));
+    el.classList.add('active', type);
+    const sel = document.getElementById('category');
+    sel.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+  }
+
+  function addTx() {
+    const amt = parseFloat(document.getElementById('amount').value);
+    const cat = document.getElementById('category').value;
+    const date = document.getElementById('date').value;
+    const note = document.getElementById('note').value.trim();
+
+    if (!amt || amt <= 0 || !date) {
+      alert('Please enter a valid amount and date.');
+      return;
+    }
+
+    txs.unshift({ id: Date.now(), type: currentType, category: cat, amount: amt, date, note });
+    save();
+    document.getElementById('amount').value = '';
+    document.getElementById('note').value = '';
+    render();
+  }
+
+  function delTx(id) {
+    if (confirm('Delete this entry?')) {
+      txs = txs.filter(t => t.id !== id);
+      save();
+      render();
+    }
+  }
+
+  function save() {
+    localStorage.setItem('my_finance_v1', JSON.stringify(txs));
+  }
+
+  function render() {
+    const selMonth = document.getElementById('monthFilter').value;
+    const selCat = document.getElementById('catFilter').value;
+
+    let allInc = 0, allExp = 0, allSav = 0;
+    let mInc = 0, mExp = 0, mDeliv = 0, mFuel = 0;
+
+    txs.forEach(t => {
+      if (t.type === 'income') allInc += t.amount;
+      if (t.type === 'expense') allExp += t.amount;
+      if (t.type === 'savings') allSav += t.amount;
+
+      if (t.date.startsWith(selMonth)) {
+        if (t.type === 'income') mInc += t.amount;
+        if (t.type === 'expense') mExp += t.amount;
+        if (t.category === 'Delivery Rides') mDeliv += t.amount;
+        if (t.category === 'Fuel Expenses') mFuel += t.amount;
+      }
+    });
+
+    document.getElementById('availBalance').textContent = fmt(allInc - allExp - allSav);
+    document.getElementById('totalSavings').textContent = fmt(allSav);
+    document.getElementById('deliveryProfit').textContent = fmt(mDeliv - mFuel);
+    document.getElementById('monthIncome').textContent = fmt(mInc);
+    document.getElementById('monthExpense').textContent = fmt(mExp);
+
+    const filtered = txs.filter(t => t.date.startsWith(selMonth) && (selCat === 'ALL' || t.category === selCat));
+    const list = document.getElementById('txList');
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:0.9rem;">No entries for this period.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+      const color = t.type === 'income' ? 'var(--green)' : (t.type === 'savings' ? 'var(--blue)' : 'var(--red)');
+      const sign = t.type === 'income' ? '+' : '-';
+      return `
+        <div class="tx">
+          <div class="tx-info">
+            <div class="tx-cat">${t.category}</div>
+            <div class="tx-meta">${t.date}${t.note ? ' • ' + t.note : ''}</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt" style="color:${color}">${sign} ${fmt(t.amount)}</div>
+            <button class="del-btn" onclick="delTx(${t.id})">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function exportCSV() {
+    let csv = 'Date,Type,Category,Amount (LKR),Note\n';
+    txs.forEach(t => {
+      csv += `${t.date},${t.type},"${t.category}",${t.amount},"${(t.note || '').replace(/"/g, '""')}"\n`;
+    });
+    downloadFile(csv, 'finance-records.csv', 'text/csv');
+  }
+
+  function backupJSON() {
+    downloadFile(JSON.stringify(txs, null, 2), 'finance-backup.json', 'application/json');
+  }
+
+  function restoreJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (Array.isArray(data)) {
+          txs = data;
+          save();
+          render();
+          alert('Backup restored!');
+        }
+      } catch {
+        alert('Invalid backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  setType('expense', document.querySelector('.tab.expense'));
+  render();
+</script>
+</body>
+</html>
 
