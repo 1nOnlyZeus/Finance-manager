@@ -1,0 +1,6 @@
+{
+  "appId": "com.finance.tracker",
+  "appName": "My Finance",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
